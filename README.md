@@ -4,6 +4,8 @@ lunar是一款无第三方依赖的日历工具，支持公历(阳历)、农历(
 
 此版本为单文件，下载引入即可使用，你也可以在这里查看[基于composer的版本](https://github.com/6tail/lunar-php)。
 
+<span style="color: red;">注：本仓库不再更新，请前往 [lunar-php](https://github.com/6tail/lunar-php/releases) 下载单文件。</span>
+
 > 基于php5.3开发。
 
 [English](https://github.com/6tail/lunar-php-standalone/blob/master/README_EN.md)
