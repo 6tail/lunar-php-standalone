@@ -2959,7 +2959,7 @@ class DaYun
    */
   public function getXun()
   {
-    return LunarUtil::getXun($this->getGanZhi());
+    return $this->index < 1 ? '' : LunarUtil::getXun($this->getGanZhi());
   }
 
   /**
@@ -2968,7 +2968,7 @@ class DaYun
    */
   public function getXunKong()
   {
-    return LunarUtil::getXunKong($this->getGanZhi());
+    return $this->index < 1 ? '' : LunarUtil::getXunKong($this->getGanZhi());
   }
 
   /**
@@ -4504,6 +4504,8 @@ class LunarTime
     $jieQi = $this->lunar->getJieQiTable();
     $asc = false;
     if (strcmp($solarYmd, $jieQi['冬至']->toYmd()) >= 0 && strcmp($solarYmd, $jieQi['夏至']->toYmd()) < 0) {
+      $asc = true;
+    } else if (strcmp($solarYmd, $jieQi['DONG_ZHI']->toYmd()) >= 0) {
       $asc = true;
     }
     $start = $asc ? 7 : 3;
@@ -8941,7 +8943,7 @@ class Solar
     }
     if ($hour > 23) {
       $hour -= 24;
-      $day++;
+      return self::fromYmdHms($year, $month, $day, $hour, $minute, $second)->next(1);
     }
 
     return self::fromYmdHms($year, $month, $day, $hour, $minute, $second);
@@ -9522,11 +9524,17 @@ class Solar
     if ($this->month == 5 && $this->day == 1) {
       return 3;
     }
+    if ($this->year >= 2025 && $this->month == 5 && $this->day == 2) {
+      return 3;
+    }
     // 国庆
     if ($this->month == 10 && $this->day >= 1 && $this->day <= 3) {
       return 3;
     }
     $lunar = $this->getLunar();
+    if ($this->year >= 2025 && abs($lunar->getMonth()) == 12 && $lunar->getDay() >= 29 && $lunar->getYear() != $lunar->next(1)->getYear()) {
+      return 3;
+    }
     // 春节
     if ($lunar->getMonth() == 1 && $lunar->getDay() >= 1 && $lunar->getDay() <= 3) {
       return 3;
