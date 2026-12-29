@@ -9057,12 +9057,17 @@ class Solar
             }
             // 验证一下
             $solar = Solar::fromYmdHms($solarTime->getYear(), $solarTime->getMonth(), $solarTime->getDay(), $hour, $mi, $s);
-            if ($d == 30) {
-              $solar = $solar->nextHour(-1);
-            }
             $lunar = $solar->getLunar();
             $dgz = (2 == $sect) ? $lunar->getDayInGanZhiExact2() : $lunar->getDayInGanZhiExact();
-            if (strcmp($lunar->getYearInGanZhiExact(), $yearGanZhi) == 0 && strcmp($lunar->getMonthInGanZhiExact(), $monthGanZhi) == 0 && strcmp($dgz, $dayGanZhi) == 0 && strcmp($lunar->getTimeInGanZhi(), $timeGanZhi) == 0) {
+            $matched = strcmp($lunar->getYearInGanZhiExact(), $yearGanZhi) == 0 && strcmp($lunar->getMonthInGanZhiExact(), $monthGanZhi) == 0 && strcmp($dgz, $dayGanZhi) == 0 && strcmp($lunar->getTimeInGanZhi(), $timeGanZhi) == 0;
+            if (!$matched && $d >= 29) {
+              // 下一节令当天(两节令相隔29至32天)，整点可能已过节令，往前推1小时再验证
+              $solar = $solar->nextHour(-1);
+              $lunar = $solar->getLunar();
+              $dgz = (2 == $sect) ? $lunar->getDayInGanZhiExact2() : $lunar->getDayInGanZhiExact();
+              $matched = strcmp($lunar->getYearInGanZhiExact(), $yearGanZhi) == 0 && strcmp($lunar->getMonthInGanZhiExact(), $monthGanZhi) == 0 && strcmp($dgz, $dayGanZhi) == 0 && strcmp($lunar->getTimeInGanZhi(), $timeGanZhi) == 0;
+            }
+            if ($matched) {
               $l[] = $solar;
             }
           }
@@ -9783,13 +9788,9 @@ class SolarMonth
   {
     $l = array();
     $week = SolarWeek::fromYmd($this->year, $this->month, 1, $start);
-    while (true) {
+    while ($week->getYear() == $this->year && $week->getMonth() == $this->month) {
       $l[] = $week;
-      $week = $week->next(1, false);
-      $firstDay = $week->getFirstDay();
-      if ($firstDay->getYear() > $this->year || $firstDay->getMonth() > $this->month) {
-        break;
-      }
+      $week = $week->next(1, true);
     }
     return $l;
   }
@@ -10041,7 +10042,11 @@ class SolarWeek
     if ($offset < 0) {
       $offset += 7;
     }
-    return (int)ceil(($this->day + $offset) / 7);
+    $day = $this->day;
+    if (1582 == $this->year && 10 == $this->month && $day >= 15) {
+      $day -= 10;
+    }
+    return (int)ceil(($day + $offset) / 7);
   }
 
   /**
@@ -10095,7 +10100,8 @@ class SolarWeek
               $week = SolarWeek::fromYmd($lastDay->getYear(), $lastDay->getMonth(), $lastDay->getDay(), $this->start);
               $weekMonth = $week->getMonth();
             } else {
-              $solar = Solar::fromYmd($week->year, $week->month, SolarUtil::getDaysOfMonth($week->getYear(), $week->getMonth()));
+              $days = SolarUtil::getDaysOfMonth($week->getYear(), $week->getMonth());
+              $solar = Solar::fromYmd($week->getYear(), $week->getMonth(), 1)->next($days - 1);
               $week = SolarWeek::fromYmd($solar->getYear(), $solar->getMonth(), $solar->getDay(), $this->start);
             }
           }
